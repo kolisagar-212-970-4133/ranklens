@@ -1,0 +1,8 @@
+[
+ {"query":"reset an API key","relevant":["keys","tokens"],"baseline":["keys","plans","faq","tokens"],"candidate":["faq","keys","plans","tokens"]},
+ {"query":"download invoices","relevant":["billing"],"baseline":["plans","faq","billing"],"candidate":["faq","billing"]},
+ {"query":"invite a teammate","relevant":["teams","roles"],"baseline":["teams","roles"],"candidate":["teams","roles"]},
+ {"query":"webhook timeouts","relevant":["retry","limits"],"baseline":["api","auth","retry"],"candidate":["retry","limits","api"]},
+ {"query":"regional data storage","relevant":["regions"],"baseline":["regions"],"candidate":["billing","faq","regions"]},
+ {"query":"cancel my subscription","relevant":["cancel"],"baseline":["plans","faq"],"candidate":["plans","cancel"]}
+]

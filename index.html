@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RankLens • Retrieval evaluation</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:32px 5%;max-width:1220px;background:#0b1119;color:#f3f6fa;font:16px system-ui}header,section,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}header{border-bottom:1px solid #273442;padding-bottom:22px}header b{font-size:21px;letter-spacing:-1px}header i{color:#7fe8c7}small,label,summary,button,select,.num,footer{font:13px ui-monospace,monospace;color:#a9bcd0}h1{font-size:clamp(32px,5vw,54px);letter-spacing:-.05em;margin:36px 0 6px}p{color:#a9bcd0;margin:0 0 26px;line-height:1.55}button,select,summary{cursor:pointer}button,select{background:#162434;color:white;border:1px solid #354559;border-radius:7px;padding:10px 13px}button:hover{border-color:#72dfc5}button.primary{background:#83efd1;color:#0e2420}section{margin:20px 0 32px}article{flex:1;background:linear-gradient(120deg,#172332,#101a26);border:1px solid #26384b;padding:21px;border-radius:12px}strong{display:block;font-size:36px;font-weight:530;letter-spacing:-.04em;margin:10px 0}.up{color:#80e8c6}.down,#error{color:#ffa28f}.row{display:grid;grid-template-columns:2fr 1fr 1fr 1.4fr;padding:14px 0;border-top:1px solid #293745;overflow-wrap:anywhere}.num{font-size:15px}.bar{height:7px;background:#263442;position:relative;margin-top:6px;border-radius:8px}.bar:before{content:'';position:absolute;left:50%;height:13px;top:-3px;width:1px;background:#aac0d3}.bar i{position:absolute;height:100%;background:currentColor;border-radius:8px}textarea{display:block;padding:15px;width:100%;height:250px;background:#101a26;color:#d5e4fd;border:1px solid #354559;margin:16px 0}details,footer{border-top:1px solid #293745;padding:20px 0}summary{color:#82edcf}nav{flex-wrap:wrap}footer{line-height:1.7}
+@media(max-width:680px){section{display:grid;grid-template-columns:1fr 1fr}article{padding:12px}article:first-child{grid-column:span 2}strong{font-size:29px}.row{grid-template-columns:1.35fr 1fr 1fr 1fr;font-size:13px;gap:6px}.num,.row small{font-size:12px}header small{font-size:11px}}
+</style>
+<header><b><i>◈</i> RankLens</b><small>SAGAR KOLI / 01</small></header>
+<h1>Did retrieval improve?</h1>
+<p>Compare two ranked lists against the same relevance labels. All calculations run in this tab.</p>
+<nav><label>Cutoff K <select id="k"><option>1</option><option selected>3</option><option>5</option><option>10</option><option>20</option></select></label>
+<button id="load">Load sample</button><button id="export">Export report ↓</button></nav>
+<p id="error" role="alert"></p>
+<div id="report" aria-live="polite"></div>
+<details id="editor"><summary>Import or edit query data</summary>
+<p>Use unique query names and distinct string IDs per list. Put the best match first.</p>
+<input type="file" id="file" accept=".json" aria-label="Read JSON file">
+<textarea id="input" spellcheck="false" aria-label="Queries as JSON"></textarea>
+<button class="primary" id="run">Evaluate queries</button></details>
+<footer>nDCG rewards earlier hits. Recall counts the fraction of all relevant IDs found. MRR averages the reciprocal rank of the first hit. Each query has equal weight.</footer>
+<script type="module">
+import {evaluate} from './metrics.mjs'
+const el=id=>document.getElementById(id)
+const fmt=x=>x.toFixed(3), signed=x=>(x>0?'+':'')+fmt(x), tone=x=>x>0?'up':x<0?'down':''
+let data,report
+function show(rows){
+  try{
+    const r=evaluate(rows,+el('k').value)
+    data=rows;report=r;el('error').textContent=''
+    const bad=r.queries.filter(q=>q.delta<0).length
+    el('report').innerHTML='<section>'+['ndcg','recall','mrr'].map((key,i)=>{
+      const d=r.candidate[key]-r.baseline[key]
+      return '<article><small>'+['nDCG','Recall','MRR'][i]+' @ '+r.k+'</small><strong>'+fmt(r.candidate[key])+'</strong><small>vs '+fmt(r.baseline[key])+' <span class="'+tone(d)+'">'+signed(d)+'</span></small></article>'
+    }).join('')+'</section><h2>Query breakdown</h2><p>'+bad+' of '+rows.length+' queries regressed by nDCG. Largest drops first.</p><div class="row"><small>QUERY</small><small>BASELINE</small><small>CANDIDATE</small><small>Δ nDCG</small></div>'
+    for(const q of r.queries){
+      const row=document.createElement('div');row.className='row'
+      row.innerHTML='<span></span><span class="num">'+fmt(q.baseline.ndcg)+'</span><span class="num">'+fmt(q.candidate.ndcg)+'</span><div class="num '+tone(q.delta)+'">'+signed(q.delta)+'<div class="bar"><i style="left:'+Math.min(50,50+50*q.delta)+'%;width:'+50*Math.abs(q.delta)+'%"></i></div></div>'
+      row.firstChild.textContent=q.query;el('report').append(row)
+    }
+    el('export').disabled=false
+  }catch(e){fail(e)}
+}
+function fail(e){el('error').textContent=e.message;el('report').replaceChildren();el('export').disabled=true;report=null;data=null}
+function run(){try{show(JSON.parse(el('input').value))}catch(e){fail(e)}}
+el('run').onclick=run
+el('k').onchange=()=>data?show(data):run()
+el('file').onchange=async e=>{if(e.target.files.length){el('input').value=await e.target.files[0].text();run()}}
+el('load').onclick=async()=>{try{el('input').value=await (await fetch('./sample.json')).text();run()}catch(e){fail(e)}}
+el('export').onclick=()=>{
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}))
+ a.download='ranklens-report.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+el('load').click()
+</script></html>
