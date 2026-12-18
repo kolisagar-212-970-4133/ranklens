@@ -1,5 +1,7 @@
 # RankLens
 
+[**Open the live dashboard ↗**](https://kolisagar-212-970-4133.github.io/ranklens/)
+
 **Did a search change help users who only see the first result?**
 
 RankLens compares two sets of ranked document IDs against the same human relevance labels. Run it in your browser to inspect individual regressions, or in CI to reject a drop in mean nDCG. No model key, packages or uploaded data required.
